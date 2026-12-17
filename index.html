@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinpoint Prototype · Dahlia Wilson</title>
+<meta name="description" content="A coded, clickable prototype of Pinpoint: Screenshot Search, Screenshot Cleanup and Quick Board, with the usability-test fixes applied.">
+<link rel="icon" href="../img/icons/favicon.svg" type="image/svg+xml">
+<style>
+/*
+VOICE   A working phone prototype, presented calmly beside a short task guide.
+IDEA    The phone is the exhibit; the guide is the test moderator's sheet.
+PICTURE The live Pinterest-style app, full height, nothing drawn over it.
+COLOUR  App: white, ink, Pinterest-style red for save; portfolio cream and green around it.
+TYPE    System UI inside the phone (like the real app); Fraunces + DM Sans in the guide.
+*/
+@font-face{font-family:"Fraunces";font-weight:100 900;font-display:swap;src:url(../fonts/fraunces-latin-full-normal.woff2) format("woff2-variations")}
+@font-face{font-family:"DM Sans";font-weight:100 1000;font-display:swap;src:url(../fonts/dm-sans-latin-opsz-normal.woff2) format("woff2-variations")}
+:root{color-scheme:light;--red:#e60023;--ink:#111;--muted:#6f6f6f;--line:#e9e9e9;--chip:#efefef;--sel:#8f88f0;--cream:#fffdf5;--green:#315a38;--pink:#f4dde5;
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Segoe UI,Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--cream);color:var(--ink);font:15px/1.45 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px;border-radius:8px}
+.stage{min-height:100%;display:flex;gap:56px;align-items:center;justify-content:center;padding:32px 24px}
+/* ---------- guide ---------- */
+.guide{width:360px;flex:none}
+.guide a.back{display:inline-flex;gap:6px;align-items:center;color:var(--green);font-weight:600;font-size:14px;text-decoration:none;margin-bottom:22px}
+.guide h1{font:600 38px/1.05 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 0,"WONK" 1;color:var(--green);margin:0 0 10px}
+.guide .lede{margin:0 0 22px;color:#3d3d3d}
+.task{display:block;width:100%;text-align:left;background:#fff;border:1px solid #ede6d8;border-radius:18px;padding:14px 16px;margin-bottom:10px;transition:border-color .2s,transform .15s}
+.task:hover{border-color:var(--green);transform:translateY(-1px)}
+.task b{display:block;color:var(--green);font-size:15px}
+.task span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.task .go{display:inline-block;margin-top:8px;font-size:12px;font-weight:600;color:#fff;background:var(--green);border-radius:999px;padding:4px 10px}
+.guide h2{font:600 18px Fraunces,Georgia,serif;color:var(--green);margin:24px 0 8px}
+.fixes{margin:0;padding-left:18px;font-size:13.5px;color:#3d3d3d}
+.fixes li{margin-bottom:5px}
+.reset{margin-top:18px;font-weight:600;font-size:13px;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+/* ---------- phone ---------- */
+.phone{position:relative;width:410px;height:864px;flex:none;border:10px solid #121212;border-radius:58px;background:#fff;overflow:hidden;box-shadow:0 30px 70px rgba(48,89,56,.25);font-family:var(--ui);color:var(--ink);font-size:15px;line-height:1.35}
+.phone::before{content:"";position:absolute;top:10px;left:50%;width:118px;height:32px;margin-left:-59px;border-radius:20px;background:#121212;z-index:60;pointer-events:none}
+#app{position:absolute;inset:0}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;display:flex;flex-direction:column;background:#fff}
+.scr::-webkit-scrollbar{display:none}
+.scr>*{flex-shrink:0}
+.scr.dark{background:#000;color:#fff}
+.scr.enter{animation:enter .28s cubic-bezier(.2,.7,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateX(18px)}}
+.sb{flex:none;height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-weight:600;font-size:15px}
+.sb i{font-style:normal;letter-spacing:1px;font-size:12px}
+.top{display:flex;align-items:center;gap:10px;padding:6px 16px 10px}
+.top h1{flex:1;margin:0;font-size:17px;font-weight:700;text-align:center}
+.top.left h1{text-align:left;font-size:26px}
+.ib{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--chip)}
+.dark .ib:hover{background:#262626}
+.ib svg{width:22px;height:22px}
+.ghost{width:40px;flex:none}
+.body{flex:1;padding:0 16px 120px}
+.foot{position:sticky;bottom:0;margin-top:auto;background:linear-gradient(transparent,#fff 18%);padding:18px 16px 26px;display:flex;gap:10px;align-items:center;z-index:5}
+.dark .foot{background:linear-gradient(transparent,#000 18%)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:24px;padding:0 20px;font-weight:700;font-size:15px;background:var(--chip)}
+.btn.red{background:var(--red);color:#fff}
+.btn.dk{background:#262626;color:#fff}
+.btn.wide{flex:1}
+.btn:disabled{opacity:.4;cursor:default}
+.btn svg{width:18px;height:18px}
+.sub{color:var(--muted);font-size:14px}
+.dark .sub{color:#a6a6a6}
+/* saves */
+.tabs{display:flex;gap:26px;justify-content:center;font-weight:600;font-size:16px;margin:2px 0 14px}
+.tabs span{padding-bottom:6px}
+.tabs .on{border-bottom:3px solid var(--ink)}
+.search{display:flex;align-items:center;gap:10px;border:2px solid #cfcfcf;border-radius:24px;padding:4px 4px 4px 14px;margin-bottom:14px}
+.search svg{width:20px;height:20px;flex:none}
+.search span{flex:1;color:#767676;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-btn{width:40px;height:40px;border-radius:12px;background:#111;color:#fff;display:grid;place-items:center;flex:none}
+.photo-btn svg{width:22px;height:22px}
+.card{background:#f3f3f3;border-radius:22px;padding:14px;margin-bottom:16px;animation:enter .3s}
+.card .row{display:flex;gap:12px;align-items:center}
+.card .stack{display:flex;flex:none}
+.card .stack img{width:30px;height:52px;object-fit:cover;border-radius:6px;border:2px solid #f3f3f3;margin-left:-10px}
+.card .stack img:first-child{margin-left:0}
+.card b{display:block;font-size:15px}
+.card p{margin:2px 0 0;font-size:13px;color:#555}
+.card .acts{display:flex;gap:8px;margin-top:12px}
+.card .btn{height:40px;flex:1;font-size:14px}
+.card .btn.lt{background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}
+.bd{text-align:left}
+.cover{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:2px;aspect-ratio:1.42;border-radius:16px;overflow:hidden;background:#e7e7e7;position:relative}
+.cover img{width:100%;height:100%;object-fit:cover}
+.cover img:first-child{grid-row:1/3}
+.cover .tmp{position:absolute;left:8px;top:8px;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:2px 7px}
+.bd b{display:block;margin-top:6px;font-size:15px}
+.bd small{color:var(--muted);font-size:12px}
+.nav{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;z-index:8}
+.nav span{width:52px;height:52px;border-radius:26px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.14);display:grid;place-items:center}
+.nav span.on{background:#111;color:#fff}
+.nav svg{width:22px;height:22px}
+/* picker */
+.seg{display:flex;background:var(--chip);border-radius:24px;padding:4px;margin:4px 0 14px}
+.seg button{flex:1;height:38px;border-radius:20px;font-weight:700;font-size:14px;color:#444}
+.seg button.on{background:#fff;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.access{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f6f6f6;border-radius:14px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.access button{font-weight:700;text-decoration:underline}
+.ph{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:173/358;background:#eee;border:3px solid transparent;transition:border-color .15s}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph.on{border-color:#111}
+.ph.photo{aspect-ratio:3/4}
+.chk{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:14px;border:2px solid #fff;background:rgba(0,0,0,.25);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.on>.chk,.on .chk{background:var(--sel);border-color:var(--sel);transform:scale(1.08)}
+.empty{text-align:center;padding:60px 20px;color:#555}
+.empty svg{width:44px;height:44px;margin:0 auto 12px;color:#999}
+/* results */
+.tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;margin-bottom:10px}
+.tag.ok{background:#e8f6ec;color:#11683a}
+.tag.no{background:#f3f3f3;color:#444}
+.hero{border-radius:24px;overflow:hidden;background:#eee}
+.hero img{width:100%;max-height:420px;object-fit:cover}
+.pt{font-size:22px;font-weight:800;margin:12px 0 8px}
+.by{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;margin-bottom:12px}
+.av{width:36px;height:36px;border-radius:18px;background:#ffd6dc;display:grid;place-items:center;font-weight:800;color:#8a1c2c;text-transform:uppercase}
+.acts2{display:flex;align-items:center;gap:6px}
+.acts2 .ib svg{width:22px;height:22px}
+.acts2 .sp{flex:1}
+.pill{display:inline-flex;align-items:stretch;height:44px;border-radius:22px;background:#e9e9e9;font-weight:700;font-size:14px;overflow:hidden}
+.pill span{display:flex;align-items:center;padding:0 12px 0 16px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill i{display:grid;place-items:center;width:38px;border-left:1px solid #cfcfcf}
+.pill svg{width:18px;height:18px}
+.save{height:44px;border-radius:22px;padding:0 20px;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.visit{height:44px;border-radius:22px;padding:0 18px;background:#5f5f5f;color:#fff;font-weight:700}
+.h3{font-size:18px;font-weight:800;margin:22px 0 10px}
+.mini{color:var(--muted);font-weight:600;font-size:14px;margin-top:18px}
+.mas{columns:2;column-gap:10px}
+.sim{break-inside:avoid;margin-bottom:12px;text-align:left;display:block;width:100%}
+.sim .im{position:relative;border-radius:16px;overflow:hidden;background:#eee}
+.sim img{width:100%}
+.sim .best{position:absolute;left:8px;top:8px;background:#111;color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:3px 8px}
+.sim .ins{position:absolute;right:8px;bottom:8px;background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:14px;padding:5px 10px}
+.sim .ins.done{background:#111}
+.sim small{display:block;font-weight:600;font-size:13px;margin-top:5px;padding-left:2px}
+.pager{display:flex;gap:10px;align-items:center;width:100%}
+.pager .c{flex:1;text-align:center;font-weight:700;font-size:14px}
+.pager .btn{height:44px;padding:0 16px;font-size:14px}
+/* matching / review */
+.bar{height:8px;border-radius:4px;background:#eee;overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;background:var(--red);border-radius:4px;transition:width .35s}
+.mrow{display:flex;align-items:center;gap:12px;padding:8px 0}
+.mrow img{width:44px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
+.mrow b{flex:1;font-size:14px}
+.st{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.st.ok{color:#11683a}.st.no{color:#8a8a8a}.st.wait{color:#8a8a8a;font-weight:500}
+.spin{width:16px;height:16px;border-radius:8px;border:2px solid #ddd;border-top-color:#888;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bulk{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f4f4f4;border-radius:16px;padding:10px 12px;margin:4px 0 12px;font-size:13px;font-weight:600}
+.bulk button{background:#fff;border-radius:16px;height:34px;padding:0 12px;font-weight:700;font-size:13px}
+.rv{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.rv>img{width:64px;height:100px;object-fit:cover;border-radius:10px;border:1px solid #ddd;flex:none}
+.rv .mid{flex:1}
+.rv b{display:block;font-size:15px}
+.rv .sub{font-size:13px;margin:2px 0 8px}
+.dd{display:flex;align-items:center;justify-content:space-between;width:100%;height:40px;border-radius:20px;background:#ececec;padding:0 14px;font-weight:700;font-size:14px}
+.dd svg{width:16px;height:16px}
+.tick{width:30px;height:30px;border-radius:15px;border:2px solid #bbb;display:grid;place-items:center;color:#fff;flex:none;margin-top:2px}
+.tick.on{background:var(--sel);border-color:var(--sel)}
+.tick svg{width:16px;height:16px}
+.lock{font-size:12px;font-weight:700;color:#11683a;background:#e8f6ec;border-radius:10px;padding:3px 8px;display:inline-block}
+.done-h{text-align:center;margin:8px 0 4px;font-size:28px;font-weight:800}
+.drow{display:flex;gap:12px;align-items:center;padding:10px 0}
+.drow img{width:60px;height:60px;object-fit:cover;border-radius:12px}
+.drow .mid{flex:1}
+.drow small{display:block;color:var(--muted);font-size:12px}
+.drow b{font-size:15px}
+.tidy{background:#f4f4f4;border-radius:20px;padding:16px;margin-top:16px}
+.tidy b{font-size:15px}
+.tidy p{margin:4px 0 12px;font-size:13px;color:#555}
+.tidy .two{display:flex;gap:8px}
+.tidy .btn{flex:1;height:42px;font-size:14px;background:#fff}
+/* board view (dark, like the Figma Quick Board screens) */
+.chips{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding:0 16px 6px;font-weight:700;font-size:17px}
+.chips button{flex:none;padding-bottom:6px;color:#9a9a9a}
+.chips button.on{color:#fff;border-bottom:3px solid #fff}
+.tool{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:8px 16px 12px;position:relative}
+.qbp{display:inline-flex;align-items:center;gap:8px;height:38px;border-radius:19px;background:#262626;padding:0 6px 0 12px;font-weight:700;font-size:14px;color:#fff}
+.qbp svg{width:18px;height:18px}
+.qbp em{font-style:normal;min-width:30px;height:26px;border-radius:13px;background:#000;display:grid;place-items:center;font-size:13px;padding:0 8px}
+.qbp.has em{background:var(--sel)}
+.qbp.full em{background:var(--red)}
+.tray{margin:0 12px 12px;background:#1c1c1c;border-radius:22px;padding:14px;animation:drop .25s cubic-bezier(.2,.7,.2,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-8px)}}
+.tray .hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+.tray .hd .lim{font-size:11px;font-weight:700;color:#bbb;background:#2c2c2c;border-radius:8px;padding:3px 7px}
+.tray .hd .sp{flex:1}
+.tray .hint{font-size:12px;color:#a6a6a6;margin:4px 0 10px}
+.strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;min-height:64px}
+.strip .it{position:relative;flex:none;width:56px;height:56px;border-radius:12px;overflow:hidden;animation:pop .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.strip img{width:100%;height:100%;object-fit:cover}
+.strip .x{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:10px;background:rgba(0,0,0,.65);display:grid;place-items:center}
+.strip .x svg{width:12px;height:12px}
+.strip .none{flex:1;display:grid;place-items:center;border-radius:12px;background:#262626;color:#9a9a9a;font-size:13px;text-align:center;padding:8px}
+.tray .two{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.tray .btn{height:44px}
+.banner{margin:0 12px 12px;background:#262626;border-radius:16px;padding:12px 14px;font-size:13px;color:#ddd;display:flex;gap:10px;align-items:flex-start}
+.banner b{color:#fff}
+.banner button{flex:none;font-weight:800;color:#fff;text-decoration:underline}
+.bgrid{columns:2;column-gap:10px;padding:0 12px 120px}
+.bp{break-inside:avoid;display:block;width:100%;margin-bottom:10px;position:relative;border-radius:16px;overflow:hidden;background:#222;text-align:left}
+.bp img{width:100%;transition:opacity .2s,transform .2s}
+.bp.on img{opacity:.75;transform:scale(.97)}
+.bp .chk{border-color:#fff;background:rgba(255,255,255,.25)}
+/* sheets */
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.42);z-index:30}
+.veil.anim{animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:84%;overflow-y:auto;background:#fff;border-radius:28px 28px 0 0;padding:10px 18px 28px;z-index:31;color:#111;scrollbar-width:none}
+.sheet.anim{animation:up .3s cubic-bezier(.2,.7,.2,1)}
+.sheet.dk{background:#1f1f1f;color:#fff}
+@keyframes up{from{transform:translateY(100%)}}
+.grab{width:40px;height:5px;border-radius:3px;background:#d4d4d4;margin:0 auto 10px}
+.dk .grab{background:#444}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sh h2{flex:1;margin:0;text-align:center;font-size:17px;font-weight:800}
+.sh .ghost{width:40px}
+.blist button{display:flex;align-items:center;gap:12px;width:100%;padding:8px 4px;border-radius:12px;text-align:left}
+.blist button:hover{background:#f4f4f4}
+.dk .blist button:hover{background:#2a2a2a}
+.blist img,.blist .ph0{width:48px;height:48px;border-radius:12px;object-fit:cover;background:#e5e5e5;flex:none}
+.dk .blist .ph0{background:#333}
+.blist b{flex:1;font-size:15px}
+.blist small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.radio{width:24px;height:24px;border-radius:12px;border:2px solid #aaa;flex:none}
+.radio.on{border:7px solid var(--red)}
+.newb{display:flex;gap:8px;margin-top:10px}
+.newb input{flex:1;height:44px;border-radius:22px;border:2px solid #d0d0d0;padding:0 16px;font:inherit;font-size:16px;background:#fff;color:#111}
+.dk .newb input{background:#2a2a2a;border-color:#444;color:#fff}
+.newb .btn{height:44px}
+.tg{display:flex;align-items:center;gap:12px;background:#f4f4f4;border-radius:16px;padding:12px 14px;margin-top:12px;text-align:left;width:100%}
+.dk .tg{background:#2a2a2a}
+.tg b{display:block;font-size:14px}
+.tg small{display:block;color:var(--muted);font-size:12px}
+.dk .tg small{color:#a6a6a6}
+.sw{width:46px;height:28px;border-radius:14px;background:#bbb;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:transform .2s}
+.sw.on{background:#11a14a}.sw.on::after{transform:translateX(18px)}
+.perm{text-align:center;padding:6px 6px 0}
+.perm .ic{width:56px;height:56px;border-radius:16px;background:#111;color:#fff;display:grid;place-items:center;margin:4px auto 12px}
+.perm .ic svg{width:28px;height:28px}
+.perm h2{margin:0 0 12px;font-size:20px;font-weight:800}
+.perm ul{list-style:none;padding:0;margin:0 0 16px;text-align:left}
+.perm li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px}
+.perm li svg{width:20px;height:20px;flex:none;color:#11683a;margin-top:1px}
+.stackb{display:flex;flex-direction:column;gap:8px}
+.ok-ic{width:68px;height:68px;border-radius:34px;background:var(--red);display:grid;place-items:center;margin:8px auto 14px;animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+.ok-ic svg{width:32px;height:32px;color:#fff}
+.cnf{text-align:center}
+.cnf h2{margin:0 0 6px;font-size:22px;font-weight:800}
+.cnf p{margin:0 0 18px;color:#a6a6a6;font-size:14px}
+.toast{position:absolute;left:16px;right:16px;bottom:92px;z-index:40;background:#111;color:#fff;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:toast .3s cubic-bezier(.2,.7,.2,1)}
+.toast span{flex:1}
+.toast button{font-weight:800;text-decoration:underline;color:#fff}
+.dark-toast .toast{background:#fff;color:#111}.dark-toast .toast button{color:#111}
+@keyframes toast{from{opacity:0;transform:translateY(10px)}}
+.pulse{animation:pulse 1.2s ease-in-out 3;position:relative;z-index:2}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(143,136,240,.55)}}
+@media (max-width:980px){.stage{flex-direction:column;gap:28px;padding:20px 16px}.guide{width:100%;max-width:560px;order:2}}
+@media (max-width:520px){
+  .stage{padding:0;gap:0}
+  .phone{width:100vw;height:100svh;border:0;border-radius:0;box-shadow:none}
+  .phone::before{display:none}
+  .guide{padding:28px 20px 40px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="guide" aria-label="How to use this prototype">
+    <a class="back" href="https://github.com/imglia/pinpoint-prototype#readme">← Back to the Pinpoint case study</a>
+    <h1>Pinpoint prototype</h1>
+    <p class="lede">A coded version of the next iteration, built from our Figma prototype with the usability-test fixes applied. Try the same three tasks our participants did.</p>
+    <button class="task" type="button" data-act="task" data-n="1"><b>1 · Find a screenshot's original Pin</b><span>Search your saves by photo and save the Pin it came from.</span><span class="go">Start task</span></button>
+    <button class="task" type="button" data-act="task" data-n="2"><b>2 · Clean up your Pin screenshots</b><span>Reconnect several screenshots at once and save them to boards.</span><span class="go">Start task</span></button>
+    <button class="task" type="button" data-act="task" data-n="3"><b>3 · Gather Pins with Quick Board</b><span>Collect Pins from a board, then save or move them together.</span><span class="go">Start task</span></button>
+    <h2>What changed after testing</h2>
+    <ul class="fixes">
+      <li>Photo access is explained, with full or limited access</li>
+      <li>One close control per screen and one Quick Board button</li>
+      <li>Cleanup saves many Pins to one board in one step</li>
+      <li>Search marks the closest match when there's no exact Pin</li>
+      <li>Every save names its board, with Undo</li>
+      <li>No Select All, plus a short Quick Board explainer</li>
+    </ul>
+    <button class="reset" type="button" data-act="reset">Reset the prototype</button>
+    <p class="note">Student concept project. Not affiliated with Pinterest. Photos come from our Figma prototype.</p>
+  </aside>
+  <div class="phone" id="phone"><div id="app" aria-live="polite"></div></div>
+</div>
+<script>
+{
+const IMG = n => `img/${n}.webp`;
+const pl = n => n + (n === 1 ? ' Pin' : ' Pins');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  photo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="15" height="13" rx="2.5"/><path d="M7 3h12a2 2 0 012 2v11"/><path d="M5 16l4-4 3 3 2-2 4 4"/><circle cx="13.5" cy="9" r="1.3" fill="currentColor"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l4.5 4.5"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V20h-5v-6h-6v6H4z"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5" stroke-linecap="round"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.6 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 4a8 8 0 00-6.9 12L4 20l4-1.1A8 8 0 1012 4z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v5h14v-5"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  qb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M5 15V7a3 3 0 013-3h8"/></svg>',
+  dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M7 4h10l-1.5 5 3 3H5.5l3-3z"/><path d="M12 12v8" stroke-linecap="round"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10" stroke-linecap="round"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+};
+
+/* ---------------- data ---------------- */
+const BOARDS0 = [['decor','Home Decor'],['dessert','Dessert'],['journal','Journal'],['outfits','Outfits'],['art','Art'],['wedding','Wedding'],['travel','Travel']];
+const PINS0 = {
+  lemon:['orig_lemon','Lemon posset','lemonlane',[]], room:['orig_room','cozy room corner','cozycorners',['decor']],
+  journal:['orig_journal','November journal spread','paperjournal',[]], museum:['ph_museum','Afternoon at the museum','gallery.notes',[]],
+  s_lemon1:['sim_lemon1','Lemon blueberry tarts','bakewithlu',['dessert']], s_lemon2:['sim_lemon2','Lemon cake and possets','sunnykitchen',[]],
+  s_room1:['sim_room1','Warm lighting ideas','nookstudio',['decor']], s_room2:['sim_room2','Cozy desk corner','homebyjo',[]],
+  s_journal1:['sim_journal1','Scrapbook journal page','paperdays',[]], s_journal2:['sim_journal2','Autumn journal spread','inkandleaf',['journal']],
+  s_outfit1:['sim_outfit1','Vest and wide-leg trousers','thriftedfits',[]], s_outfit2:['sim_outfit2','Collared dress outfit','vintagefits',['outfits']],
+  s_jelly1:['sim_jelly1','Moon jellies','aquariumdays',[]], s_jelly2:['sim_jelly2','Jellyfish photography','deepblue',['travel']],
+  lipstick:['qb_lipstick','Lipstick display','vanitycorner',['decor']], swan:['qb_swan','Swan brush holder','prettyshelf',['decor']],
+  nara1:['qb_nara1','Gallery art print','artarchive',['art']], nara2:['qb_nara2','Character art print','artarchive',['art']],
+  miffy:['qb_miffy','Plush wedding toys','smallwedding',['wedding']], shoes:['qb_shoes','Wedding flats','bridalnotes',['wedding']]
+};
+const SIM = {lemon:['s_lemon1','s_lemon2'], room:['s_room1','s_room2'], journal:['s_journal1','s_journal2'], museum:[]};
+const ROLL0 = {
+  shots:[{id:'p_lemon',img:'ss_lemon',match:'lemon'},{id:'p_room',img:'ss_room',match:'room'},{id:'p_journal',img:'ss_journal',match:'journal'},
+         {id:'p_outfit',img:'ss_outfit',match:null,sim:['s_outfit1','s_outfit2']},{id:'p_lemon2',img:'ss_lemon',match:'lemon'}],
+  photos:[{id:'p_jelly',img:'ph_jelly',match:null,sim:['s_jelly1','s_jelly2']},{id:'p_museum',img:'ph_museum',match:'museum'},
+          {id:'p_water',img:'ph_water',match:null,sim:[]},{id:'p_lights',img:'ph_lights',match:null,sim:['s_room1','s_room2']}]
+};
+const SUGGEST = {lemon:'dessert', journal:'journal', room:'decor'};
+let BOARDS, PINS, ROLL, S;
+function reset(){
+  BOARDS = BOARDS0.map(([id,name]) => ({id,name}));
+  PINS = {}; for (const [k,[img,t,by,b]] of Object.entries(PINS0)) PINS[k] = {img,t,by,boards:[...b]};
+  ROLL = {shots:ROLL0.shots.map(x=>({...x})), photos:ROLL0.photos.map(x=>({...x}))};
+  S = {screen:'saves', boardId:'all', filter:'all', access:null, card:true,
+       pick:{tab:'shots', sel:[]}, res:{q:[], i:0, ret:'picker'}, pinId:null,
+       qb:[], tray:false, qbHint:false, sheet:null, sheetNew:false, match:0, rows:{}, clean:null, toast:null, hint:null};
+}
+const photo = id => ROLL.shots.find(p=>p.id===id) || ROLL.photos.find(p=>p.id===id) || ROLL0.shots.find(p=>p.id===id);
+const bname = id => (BOARDS.find(b=>b.id===id)||{name:id}).name;
+const inBoard = id => Object.keys(PINS).filter(k => id==='all' ? PINS[k].boards.length : PINS[k].boards.includes(id));
+
+/* ---------------- shared bits ---------------- */
+const sb = () => '<div class="sb"><span>9:41</span><i>●●● ᯤ ▮</i></div>';
+const top = (left, title, right='') => `<div class="top">${left || '<span class="ghost"></span>'}<h1>${title}</h1>${right || '<span class="ghost"></span>'}</div>`;
+const backBtn = (act, label='Back') => `<button class="ib" type="button" data-act="${act}" aria-label="${label}">${I.back}</button>`;
+const closeBtn = (act, label='Close') => `<button class="ib" type="button" data-act="${act}" aria-label="${label}">${I.x}</button>`;
+const hint = k => S.hint === k ? ' pulse' : '';
+function saveCtl(id, small){
+  const p = PINS[id];
+  if (p.boards.length) return `<button class="pill" type="button" data-act="save" data-id="${id}" aria-label="Saved to ${esc(bname(p.boards[0]))}. Change board"><span>${esc(bname(p.boards[0]))}</span><i>${I.down}</i></button>`;
+  return `<button class="save" type="button" data-act="save" data-id="${id}">Save</button>`;
+}
+function simCard(id, best){
+  const p = PINS[id], saved = p.boards.length;
+  return `<button class="sim" type="button" data-act="open-pin" data-id="${id}"><span class="im"><img src="${IMG(p.img)}" alt="">${best?'<span class="best">Closest match</span>':''}<span class="ins${saved?' done':''}">${saved?esc(bname(p.boards[0])):'Save'}</span></span><small>${esc(p.t)}</small></button>`;
+}
+
+/* ---------------- screens ---------------- */
+function vSaves(){
+  const shots = ROLL.shots.filter(s=>s.match!==undefined).slice(0,3);
+  const card = S.card ? `<div class="card" role="region" aria-label="Screenshot Cleanup suggestion"><div class="row"><span class="stack">${shots.map(s=>`<img src="${IMG(s.img)}" alt="">`).join('')}</span>
+    <span><b>${ROLL.shots.length} Pinterest screenshots in your photos</b><p>Reconnect them to the original Pins so you keep the links.</p></span></div>
+    <div class="acts"><button class="btn red${hint('clean')}" type="button" data-act="clean-start">Match screenshots</button><button class="btn lt" type="button" data-act="clean-later">Not now</button></div></div>` : '';
+  const tile = (id, name, ids, tmp) => {
+    const im = ids.slice(0,3).map(k=>`<img src="${IMG(PINS[k].img)}" alt="">`).join('') || '';
+    return `<button class="bd" type="button" data-act="${tmp?'qb-view':'open-board'}" data-id="${id}"><span class="cover">${im}${tmp?'<span class="tmp">Temporary</span>':''}</span><b>${esc(name)}</b><small>${pl(ids.length)}</small></button>`;
+  };
+  const tiles = (S.qb.length ? tile('qb','Quick Board',S.qb,true) : '') + tile('all','All Pins',inBoard('all')) + BOARDS.map(b=>tile(b.id,b.name,inBoard(b.id))).join('');
+  return `<div class="scr" data-k="saves">${sb()}<div class="top left"><h1>Your saves</h1></div><div class="body">
+    <div class="tabs"><span>Pins</span><span class="on">Boards</span><span>Collages</span></div>
+    <div class="search">${I.search}<span>Search your saved ideas</span><button class="photo-btn${hint('photo')}" type="button" data-act="open-picker" aria-label="Search by photo">${I.photo}</button></div>
+    ${card}<div class="grid2">${tiles}</div></div>
+    <div class="nav" aria-hidden="true"><span>${I.home}</span><span>${I.search}</span><span class="on">${I.user}</span></div></div>`;
+}
+function vPicker(){
+  const list = S.pick.tab==='shots' ? ROLL.shots : ROLL.photos;
+  let grid;
+  if (S.access === 'denied') grid = `<div class="empty">${I.shield}<b>Pinterest can't see your photos</b><p class="sub">Allow access to search your saves by photo.</p><button class="btn red" type="button" data-act="perm" data-next="picker">Allow access</button></div>`;
+  else if (!list.length) grid = `<div class="empty"><b>No screenshots left</b><p class="sub">Your matched screenshots were cleaned up.</p></div>`;
+  else grid = '<div class="grid2">' + list.map(p => { const n = S.pick.sel.indexOf(p.id);
+      return `<button class="ph${S.pick.tab==='photos'?' photo':''}${n>-1?' on':''}" type="button" data-act="sel" data-id="${p.id}" aria-pressed="${n>-1}" aria-label="Photo ${esc(p.id.slice(2))}"><img src="${IMG(p.img)}" alt=""><span class="chk">${n>-1?n+1:''}</span></button>`; }).join('') + '</div>';
+  const acc = S.access==='limited' ? `<div class="access"><span>Limited access: only the photos you chose</span><button type="button" data-act="perm" data-next="picker">Manage</button></div>` : '';
+  const n = S.pick.sel.length;
+  return `<div class="scr" data-k="picker">${sb()}${top(closeBtn('to-saves'),'Choose photos')}<div class="body" style="padding-bottom:20px">
+    <p class="sub" style="text-align:center;margin:-6px 0 8px">From your phone's photo library</p>${acc}
+    <div class="seg" role="tablist"><button type="button" role="tab" class="${S.pick.tab==='shots'?'on':''}" data-act="tab" data-t="shots">Screenshots</button><button type="button" role="tab" class="${S.pick.tab==='photos'?'on':''}" data-act="tab" data-t="photos">All Photos</button></div>
+    ${grid}</div><div class="foot"><span style="flex:1;font-weight:700">${n} photo${n===1?'':'s'} selected</span><button class="btn red" type="button" data-act="find" ${n?'':'disabled'}>Find Pins</button></div></div>`;
+}
+function vResults(){
+  const q = S.res.q, i = S.res.i, ph = photo(q[i]), m = ph.match;
+  let main;
+  if (m){
+    const p = PINS[m];
+    main = `<span class="tag ok">${I.check.replace('<svg','<svg width="14" height="14"')} Original Pin found</span><div class="hero"><img src="${IMG(p.img)}" alt="${esc(p.t)}"></div>
+      <div class="pt">${esc(p.t)}</div><div class="by"><span class="av">${esc(p.by[0])}</span>${esc(p.by)}</div>
+      <div class="acts2"><span class="ib">${I.heart}</span><span class="ib">${I.chat}</span><span class="ib">${I.share}</span><span class="sp"></span><button class="visit" type="button" data-act="visit">Visit</button>${saveCtl(m)}</div>
+      ${p.boards.length?`<p class="sub" style="margin:10px 0 0">Already in your <b>${esc(bname(p.boards[0]))}</b> board, so you won't save it twice.</p>`:''}
+      ${SIM[m].length?`<div class="mini">Not the right Pin?</div><div class="h3" style="margin-top:4px">Similar Pins</div><div class="mas">${SIM[m].map(k=>simCard(k)).join('')}</div>`:''}`;
+  } else {
+    main = `<span class="tag no">No exact match</span><div class="hero"><img src="${IMG(ph.img)}" alt="Your selected photo"></div>
+      <p class="sub" style="margin:10px 0 0">We couldn't find the Pin this photo came from. ${ph.sim.length?'Here are the closest ideas.':'Try searching your saves by name instead.'}</p>
+      ${ph.sim.length?`<div class="h3">Closest ideas</div><div class="mas">${ph.sim.map((k,j)=>simCard(k,j===0)).join('')}</div>`:''}`;
+  }
+  const last = i === q.length-1;
+  return `<div class="scr" data-k="res${i}">${sb()}${top(backBtn('res-back','Back to photos'),`Result ${i+1} of ${q.length}`)}<div class="body" style="padding-bottom:30px">${main}</div>
+    <div class="foot"><div class="pager"><button class="btn" type="button" data-act="prev" ${i?'':'disabled'}>‹ Previous</button><span class="c">${i+1} of ${q.length}</span>${last?`<button class="btn red" type="button" data-act="res-done">Done</button>`:`<button class="btn" type="button" data-act="next">Next ›</button>`}</div></div></div>`;
+}
+function vPin(){
+  const p = PINS[S.pinId];
+  return `<div class="scr" data-k="pin">${sb()}${top(backBtn('pin-back','Back to result'),'')}<div class="body"><div class="hero"><img src="${IMG(p.img)}" alt="${esc(p.t)}"></div>
+    <div class="pt">${esc(p.t)}</div><div class="by"><span class="av">${esc(p.by[0])}</span>${esc(p.by)}</div>
+    <div class="acts2"><span class="ib">${I.heart}</span><span class="ib">${I.chat}</span><span class="ib">${I.share}</span><span class="sp"></span>${saveCtl(S.pinId)}</div>
+    <p class="sub" style="margin-top:12px">Saving this idea doesn't change your original screenshot's result.</p></div></div>`;
+}
+function vMatching(){
+  const list = ROLL.shots, n = S.match, done = n >= list.length;
+  const rows = list.map((p,j) => `<div class="mrow"><img src="${IMG(p.img)}" alt=""><b>Screenshot ${j+1}</b>${j<n ? (p.match?`<span class="st ok">${I.check.replace('<svg','<svg width="16" height="16"')} Pin found</span>`:'<span class="st no">No match</span>') : '<span class="st wait"><span class="spin"></span>Checking</span>'}</div>`).join('');
+  return `<div class="scr" data-k="matching">${sb()}${top(closeBtn('to-saves','Cancel'),'Matching screenshots')}<div class="body" style="padding-bottom:20px">
+    <p class="sub">${done?`Checked ${list.length} of ${list.length}`:`Checking ${Math.min(n+1,list.length)} of ${list.length}…`} Only Pin screenshots are checked.</p>
+    <div class="bar"><i style="width:${Math.round(n/list.length*100)}%"></i></div>${rows}</div>
+    <div class="foot"><button class="btn red wide" type="button" data-act="see-matches" ${done?'':'disabled'}>See matches</button></div></div>`;
+}
+function cleanGroups(){
+  const g = {}; const un = [];
+  for (const s of ROLL.shots){ if (s.match){ (g[s.match] = g[s.match] || []).push(s); } else un.push(s); }
+  return {g, un};
+}
+function vReview(){
+  const {g, un} = cleanGroups(); const keys = Object.keys(g);
+  const fresh = keys.filter(k => !PINS[k].boards.length), sel = fresh.filter(k => S.rows[k].on);
+  const rows = keys.map(k => { const p = PINS[k], n = g[k].length, saved = p.boards.length;
+    if (saved) return `<div class="rv"><img src="${IMG(g[k][0].img)}" alt=""><div class="mid"><b>${esc(p.t)}</b><div class="sub">${n>1?n+' screenshots':'Matched Pin'}</div><span class="lock">Already saved · ${esc(bname(p.boards[0]))}</span></div></div>`;
+    const r = S.rows[k];
+    return `<div class="rv"><img src="${IMG(g[k][0].img)}" alt=""><div class="mid"><b>${esc(p.t)}</b><div class="sub">${n>1?n+' screenshots of the same Pin':'Matched Pin'}</div>
+      <button class="dd" type="button" data-act="row-board" data-id="${k}" aria-label="Board for ${esc(p.t)}: ${esc(bname(r.board))}">${esc(bname(r.board))}${I.down}</button></div>
+      <button class="tick${r.on?' on':''}" type="button" data-act="row-tick" data-id="${k}" aria-pressed="${r.on}" aria-label="Include ${esc(p.t)}">${r.on?I.check:''}</button></div>`; }).join('')
+    + un.map(s => `<div class="rv"><img src="${IMG(s.img)}" alt=""><div class="mid"><b>No match found</b><div class="sub">This photo stays separate. Nothing is guessed.</div><button class="dd" type="button" data-act="unmatched" data-id="${s.id}" style="justify-content:center">Review photo</button></div></div>`).join('');
+  return `<div class="scr" data-k="review">${sb()}${top(closeBtn('to-saves'),'Review your matches')}<div class="body" style="padding-bottom:20px">
+    <p class="sub">${ROLL.shots.length} screenshots · ${pl(keys.length)} found</p>
+    ${fresh.length>1?`<div class="bulk"><span>${sel.length} selected</span><button type="button" data-act="bulk-board">Save all to one board ${I.down.replace('<svg','<svg width="14" height="14" style="vertical-align:-2px"')}</button></div>`:''}
+    ${rows}</div><div class="foot"><button class="btn red wide" type="button" data-act="clean-save" ${sel.length?'':'disabled'}>Save ${sel.length} selected Pin${sel.length===1?'':'s'}</button></div></div>`;
+}
+function vCleanDone(){
+  const c = S.clean; const {un} = cleanGroups();
+  const rows = c.saved.map(k => `<div class="drow"><img src="${IMG(PINS[k].img)}" alt=""><div class="mid"><b>${esc(PINS[k].t)}</b><small>Board</small><b>${esc(bname(PINS[k].boards[0]))}</b></div><span style="color:var(--sel)">${I.check.replace('<svg','<svg width="22" height="22"')}</span></div>`).join('')
+    + c.skipped.map(k => `<div class="drow"><img src="${IMG(PINS[k].img)}" alt=""><div class="mid"><b>${esc(PINS[k].t)}</b><small>Already in ${esc(bname(PINS[k].boards[0]))}, not saved again</small></div></div>`).join('');
+  const tidy = c.tidy==='kept' ? `<div class="tidy"><b>Screenshots kept</b><p>Your camera roll wasn't changed.</p></div>`
+    : c.tidy==='deleted' ? `<div class="tidy"><b>${c.removed} screenshots moved to Recently Deleted</b><p>You can restore them from Photos for 30 days.</p></div>`
+    : `<div class="tidy"><b>Tidy up your camera roll?</b><p>Your Pins are safely saved. You can delete the ${c.matchedShots} matched screenshots, or keep them. It's your choice.</p><div class="two"><button class="btn" type="button" data-act="tidy" data-v="kept">Keep screenshots</button><button class="btn" type="button" data-act="tidy" data-v="deleted">Delete ${c.matchedShots}</button></div></div>`;
+  return `<div class="scr" data-k="cleandone">${sb()}<div class="body" style="padding-top:20px;padding-bottom:20px"><div class="done-h">Pins saved</div><p class="sub" style="text-align:center;margin:0 0 14px"><b style="color:#111">${c.saved.length}</b> saved</p>
+    ${rows}${un.length?`<p style="font-weight:700;margin:14px 0 8px">${un.length} unmatched photo</p><button class="btn wide" type="button" data-act="unmatched" data-id="${un[0].id}" style="width:100%">Review unmatched photo</button>`:''}${tidy}</div>
+    <div class="foot"><button class="btn red wide" type="button" data-act="to-saves">Back to Saves</button></div></div>`;
+}
+function qbTray(){
+  const items = S.qb.map(k => `<span class="it"><img src="${IMG(PINS[k].img)}" alt="${esc(PINS[k].t)}"><button class="x" type="button" data-act="qb-remove" data-id="${k}" aria-label="Remove ${esc(PINS[k].t)}">${I.x}</button></span>`).join('');
+  const n = S.qb.length;
+  return `<div class="tray" role="region" aria-label="Quick Board"><div class="hd">${I.qb.replace('<svg','<svg width="20" height="20"')}Quick Board (${n})<span class="lim">Max 20 Pins</span><span class="sp"></span><button class="ib" type="button" data-act="qb-tray" aria-label="Collapse Quick Board">${I.up}</button></div>
+    <div class="hint">Temporary: nothing is saved until you choose an action.</div>
+    <div class="strip">${items || '<span class="none">Tap Pins on the board to add them here</span>'}</div>
+    <div class="two"><button class="btn red" type="button" data-act="qb-save" ${n?'':'disabled'}>Save to Board</button><button class="btn dk" type="button" data-act="qb-download" ${n?'':'disabled'}>${I.dl} Download</button></div></div>`;
+}
+function vBoard(){
+  const all = S.boardId === 'all';
+  let ids = inBoard(S.boardId);
+  if (all && S.filter !== 'all') ids = ids.filter(k => PINS[k].boards.includes(S.filter));
+  const chips = all ? `<div class="chips" role="tablist">${[['all','All'],...BOARDS.filter(b=>inBoard(b.id).length).map(b=>[b.id,b.name])].map(([id,n])=>`<button type="button" class="${S.filter===id?'on':''}" data-act="filter" data-id="${id}">${esc(n)}</button>`).join('')}</div>` : '';
+  const n = S.qb.length, full = n >= 20;
+  const grid = ids.map(k => { const on = S.qb.includes(k);
+    return `<button class="bp${on?' on':''}${hint('pin')&&k===ids[0]?' pulse':''}" type="button" data-act="toggle" data-id="${k}" aria-pressed="${on}" aria-label="${esc(PINS[k].t)}"><img src="${IMG(PINS[k].img)}" alt=""><span class="chk">${on?I.check.replace('<svg','<svg width="14" height="14"'):''}</span></button>`; }).join('');
+  return `<div class="scr dark" data-k="board-${S.boardId}-${S.filter}">${sb()}${top(backBtn('to-saves','Back to Your saves'), esc(all?'All Pins':bname(S.boardId)))}
+    <p class="sub" style="text-align:center;margin:-8px 0 8px">${pl(inBoard(S.boardId).length)}</p>${chips}
+    <div class="tool"><button class="qbp${n?' has':''}${full?' full':''}${hint('qbp')}" type="button" data-act="qb-tray" aria-expanded="${S.tray}">${I.qb}Quick Board<em>${full?'Full':n}</em></button></div>
+    ${S.tray?qbTray():''}
+    ${!S.qbHint?`<div class="banner"><span><b>New: Quick Board.</b> Tap Pins to collect them in a temporary board, then save, move or download them together.</span><button type="button" data-act="qb-hint">Got it</button></div>`:''}
+    <div class="bgrid">${grid}</div></div>`;
+}
+function vQbView(){
+  const ids = S.qb;
+  return `<div class="scr dark" data-k="qbview">${sb()}${top(backBtn('to-saves','Back'),'Quick Board')}<p class="sub" style="text-align:center;margin:-8px 0 12px">Temporary · ${pl(ids.length)}</p>
+    ${ids.length?`<div class="bgrid" style="padding-bottom:20px">${ids.map(k=>`<div class="bp"><img src="${IMG(PINS[k].img)}" alt="${esc(PINS[k].t)}"><button class="chk" style="background:rgba(0,0,0,.6);border-color:rgba(0,0,0,.6)" type="button" data-act="qb-remove" data-id="${k}" aria-label="Remove ${esc(PINS[k].t)}">${I.x.replace('<svg','<svg width="14" height="14"')}</button></div>`).join('')}</div>`
+      :'<div class="empty" style="color:#aaa">Nothing here yet. Select Pins on a board to add them.</div>'}
+    <div class="foot" style="flex-direction:column"><button class="btn red wide" style="width:100%" type="button" data-act="qb-save" ${ids.length?'':'disabled'}>Save to Board</button><button class="btn dk wide" style="width:100%" type="button" data-act="qb-download" ${ids.length?'':'disabled'}>${I.dl} Download</button></div></div>`;
+}
+
+/* ---------------- sheets ---------------- */
+function boardList(cur, act, dark){
+  return '<div class="blist">' + BOARDS.map(b => { const ids = inBoard(b.id), im = ids.length ? `<img src="${IMG(PINS[ids[0]].img)}" alt="">` : '<span class="ph0"></span>';
+    return `<button type="button" data-act="${act}" data-id="${b.id}">${im}<b>${esc(b.name)}<small>${pl(ids.length)}</small></b><span class="radio${cur===b.id?' on':''}"></span></button>`; }).join('') + '</div>'
+    + `<div class="newb"><input class="nb" type="text" placeholder="New board name" aria-label="New board name" maxlength="40"><button class="btn${dark?' dk':''}" type="button" data-act="${act}" data-id="__new">${I.plus} Create</button></div>`;
+}
+function vSheet(){
+  const sh = S.sheet; if (!sh) return '';
+  const a = S.sheetNew ? ' anim' : '';
+  let inner = '', dk = false;
+  if (sh.type === 'board'){
+    const cur = sh.kind==='pin' ? (PINS[sh.id].boards[0]||null) : sh.kind==='row' ? S.rows[sh.id].board : null;
+    const title = sh.kind==='all' ? 'Save all selected to' : sh.kind==='row' ? `Board for ${esc(PINS[sh.id].t)}` : 'Save to board';
+    inner = `<div class="sh"><span class="ghost"></span><h2>${title}</h2>${closeBtn('close-sheet')}</div>${boardList(cur,'pick-board')}`;
+  } else if (sh.type === 'perm'){
+    inner = `<div class="perm"><div class="ic">${I.photo}</div><h2>Let Pinterest find your Pin screenshots?</h2><ul>
+      <li>${I.check}<span>It looks only for <b>screenshots of Pins</b>, nothing else.</span></li>
+      <li>${I.check}<span>It never changes or deletes a photo without asking you first.</span></li>
+      <li>${I.check}<span>Nothing is saved until you choose a board.</span></li></ul>
+      <div class="stackb"><button class="btn red" type="button" data-act="perm-set" data-v="full">Allow access to all photos</button><button class="btn" type="button" data-act="perm-set" data-v="limited">Select photos only</button><button class="btn" style="background:none" type="button" data-act="perm-set" data-v="denied">Don't allow</button></div></div>`;
+  } else if (sh.type === 'qbsave'){
+    dk = true; const n = S.qb.length;
+    inner = `<div class="sh"><span class="ghost"></span><h2>Save to Board<br><small class="sub" style="font-weight:500">${n} Pins from Quick Board</small></h2>${closeBtn('close-sheet')}</div>${boardList(sh.target,'qb-pick',true)}
+      <button class="tg" type="button" data-act="qb-move" aria-pressed="${sh.move}"><span style="flex:1"><b>Remove from current board</b><small>Turn on to move Pins: fixes Pins saved to the wrong board</small></span><span class="sw${sh.move?' on':''}"></span></button>
+      <button class="btn red" style="width:100%;margin-top:14px" type="button" data-act="qb-confirm" ${sh.target?'':'disabled'}>${sh.target?`${sh.move?'Move':'Save'} ${n} Pins to ${esc(bname(sh.target))}`:'Select a board'}</button>`;
+  } else if (sh.type === 'qbdone'){
+    dk = true;
+    inner = `<div class="cnf"><div class="ok-ic">${I.check}</div><h2>${sh.n} Pins ${sh.move?'moved':'saved'} to ${esc(bname(sh.board))}</h2><p>${sh.move?'They were removed from their old boards.':'They’re also still in their original boards.'}</p>
+      <div class="stackb"><button class="btn red" type="button" data-act="qb-finish" data-to="saves">Done</button><button class="btn dk" type="button" data-act="qb-finish" data-to="board">Continue browsing</button></div></div>`;
+  } else if (sh.type === 'download'){
+    dk = true; const d = sh.p >= 100;
+    inner = d ? `<div class="cnf"><div class="ok-ic">${I.dl}</div><h2>${S.qb.length} Pins downloaded</h2><p>They're in your Photos, ready for a moodboard or collage.</p>
+      <div class="stackb"><button class="btn red" type="button" data-act="qb-finish" data-to="board">Done</button><button class="btn dk" type="button" data-act="qb-save">Also save to a board</button></div></div>`
+      : `<div class="cnf" style="padding:16px 0 8px"><h2>Downloading ${S.qb.length} Pins…</h2><div class="bar" style="background:#333;margin-top:18px"><i style="width:${sh.p}%"></i></div></div>`;
+  }
+  return `<div class="veil${a}" data-act="close-sheet"></div><div class="sheet${dk?' dk':''}${a}" role="dialog" aria-modal="true"><div class="grab"></div>${inner}</div>`;
+}
+const vToast = () => S.toast ? `<div class="toast" role="status"><span>${esc(S.toast.msg)}</span>${S.toast.undo?'<button type="button" data-act="undo">Undo</button>':''}${S.toast.view?'<button type="button" data-act="qb-open">View</button>':''}</div>` : '';
+
+/* ---------------- render ---------------- */
+const app = document.getElementById('app'); const mem = {}; let lastK = null;
+function render(){
+  const old = app.querySelector('.scr'); if (old) mem[old.dataset.k] = old.scrollTop;
+  const v = {saves:vSaves, picker:vPicker, results:vResults, pin:vPin, matching:vMatching, review:vReview, cleandone:vCleanDone, board:vBoard, qbview:vQbView}[S.screen]();
+  app.innerHTML = v + vSheet() + vToast();
+  app.className = S.screen==='board'||S.screen==='qbview' ? 'dark-toast' : '';
+  const scr = app.querySelector('.scr'), k = scr.dataset.k;
+  const keepScroll = k === lastK || ((S.screen==='results'||S.screen==='board') && mem[k] != null && S._back);
+  if (k !== lastK && !keepScroll) scr.classList.add('enter');
+  scr.scrollTop = keepScroll ? (mem[k]||0) : 0;
+  lastK = k; S.sheetNew = false; S._back = false;
+  if (S.sheet && S.sheet.focus){ const inp = app.querySelector('.nb'); inp && inp.focus(); S.sheet.focus = false; }
+}
+let toastT;
+function toast(msg, opt={}){ S.toast = {msg, ...opt}; clearTimeout(toastT); toastT = setTimeout(()=>{ S.toast = null; render(); }, opt.ms || 3200); }
+function openSheet(o){ S.sheet = o; S.sheetNew = true; }
+let anim;
+function startMatching(){ S.screen='matching'; S.match=0; clearInterval(anim);
+  anim = setInterval(()=>{ S.match++; if (S.match >= ROLL.shots.length) clearInterval(anim); if (S.screen==='matching') render(); }, 420); }
+function newBoard(){ const inp = app.querySelector('.nb'); const name = inp && inp.value.trim();
+  if (!name){ inp && inp.focus(); toast('Type a name for the new board first'); return null; }
+  const id = 'b' + Date.now(); BOARDS.push({id, name}); return id; }
+
+/* ---------------- actions ---------------- */
+const A = {
+  'to-saves'(){ S.screen='saves'; S.pick.sel=[]; S.sheet=null; clearInterval(anim); },
+  'open-picker'(){ if (S.access===null){ openSheet({type:'perm', next:'picker'}); return; } S.screen='picker'; },
+  perm(d){ openSheet({type:'perm', next:d.next}); },
+  'perm-set'(d){ const next = S.sheet.next; S.access = d.v; S.sheet = null;
+    if (next==='picker') S.screen='picker';
+    else if (next==='clean'){ if (d.v==='denied') toast('Cleanup needs photo access. Nothing was scanned.'); else startMatching(); } },
+  tab(d){ S.pick.tab = d.t; S.pick.sel = []; },
+  sel(d){ const s = S.pick.sel, j = s.indexOf(d.id); j>-1 ? s.splice(j,1) : s.push(d.id); },
+  find(){ S.res = {q:[...S.pick.sel], i:0, ret:'picker'}; S.screen='results'; },
+  prev(){ S.res.i--; }, next(){ S.res.i++; },
+  'res-back'(){ S.screen = S.res.ret; S._back = true; },
+  'res-done'(){ if (S.res.ret==='picker'){ S.screen='saves'; S.pick.sel=[]; toast('Done reviewing your photos'); } else { S.screen=S.res.ret; S._back=true; } },
+  'open-pin'(d){ S.pinId = d.id; S.screen='pin'; },
+  'pin-back'(){ S.screen='results'; S._back = true; },
+  visit(){ toast("Opens the creator's website (not part of this prototype)"); },
+  save(d){ openSheet({type:'board', kind:'pin', id:d.id}); },
+  'pick-board'(d){ const sh = S.sheet; let id = d.id; if (id==='__new'){ id = newBoard(); if (!id) return; }
+    if (sh.kind==='pin'){ const p = PINS[sh.id], before = [...p.boards];
+      if (p.boards.length) p.boards[0] = id; else p.boards.push(id);
+      S.sheet = null; toast(`Saved to ${bname(id)}`, {undo:()=>{ p.boards = before; }}); }
+    else if (sh.kind==='row'){ S.rows[sh.id].board = id; S.sheet = null; }
+    else if (sh.kind==='all'){ for (const k in S.rows) if (S.rows[k].on) S.rows[k].board = id; S.sheet = null; toast(`All selected Pins will go to ${bname(id)}`); } },
+  'close-sheet'(){ if (S.sheet && S.sheet.type==='download' && S.sheet.p<100) return; S.sheet = null; },
+  'clean-start'(){ if (!S.access || S.access==='denied'){ openSheet({type:'perm', next:'clean'}); return; } startMatching(); },
+  'clean-later'(){ S.card = false; toast("No problem. We'll ask again in 7 days at most."); },
+  'see-matches'(){ const {g} = cleanGroups(); S.rows = {}; for (const k in g) if (!PINS[k].boards.length) S.rows[k] = {on:true, board:SUGGEST[k]||'decor'}; S.screen='review'; },
+  'row-tick'(d){ S.rows[d.id].on = !S.rows[d.id].on; },
+  'row-board'(d){ openSheet({type:'board', kind:'row', id:d.id}); },
+  'bulk-board'(){ openSheet({type:'board', kind:'all'}); },
+  unmatched(d){ S.res = {q:[d.id], i:0, ret:S.screen}; S.screen='results'; },
+  'clean-save'(){ const {g} = cleanGroups(); const saved = [], skipped = [];
+    for (const k in g){ if (PINS[k].boards.length && !S.rows[k]) skipped.push(k); else if (S.rows[k] && S.rows[k].on){ PINS[k].boards.push(S.rows[k].board); saved.push(k); } }
+    const matchedShots = ROLL.shots.filter(s=>s.match).length;
+    S.clean = {saved, skipped, matchedShots, tidy:null, removed:0}; S.card = false; S.screen='cleandone'; },
+  tidy(d){ S.clean.tidy = d.v; if (d.v==='deleted'){ S.clean.removed = S.clean.matchedShots; ROLL.shots = ROLL.shots.filter(s=>!s.match); } },
+  'open-board'(d){ S.boardId = d.id; S.filter='all'; S.tray=false; S.screen='board'; },
+  filter(d){ S.filter = d.id; },
+  toggle(d){ const j = S.qb.indexOf(d.id);
+    if (j>-1){ S.qb.splice(j,1); return; }
+    if (S.qb.length >= 20){ toast('Quick Board is full (20 of 20). Save or remove a Pin to add more.'); return; }
+    S.qb.push(d.id); if (!S.tray) toast(`Added to Quick Board · ${S.qb.length} Pin${S.qb.length===1?'':'s'}`, {view:true, ms:1800}); },
+  'qb-tray'(){ S.tray = !S.tray; },
+  'qb-open'(){ S.tray = true; S.toast = null; },
+  'qb-remove'(d){ S.qb = S.qb.filter(k=>k!==d.id); },
+  'qb-hint'(){ S.qbHint = true; },
+  'qb-view'(){ S.screen='qbview'; },
+  'qb-save'(){ openSheet({type:'qbsave', target:null, move:false}); },
+  'qb-pick'(d){ let id = d.id; if (id==='__new'){ id = newBoard(); if (!id) return; } S.sheet.target = id; },
+  'qb-move'(){ S.sheet.move = !S.sheet.move; },
+  'qb-confirm'(){ const {target, move} = S.sheet;
+    for (const k of S.qb){ const p = PINS[k]; if (move) p.boards = [target]; else if (!p.boards.includes(target)) p.boards.push(target); }
+    openSheet({type:'qbdone', n:S.qb.length, board:target, move}); },
+  'qb-download'(){ openSheet({type:'download', p:0}); clearInterval(anim);
+    anim = setInterval(()=>{ if (!S.sheet || S.sheet.type!=='download'){ clearInterval(anim); return; } S.sheet.p = Math.min(100, S.sheet.p+20); if (S.sheet.p>=100) clearInterval(anim); render(); }, 220); },
+  'qb-finish'(d){ S.qb = []; S.tray = false; S.sheet = null; if (d.to==='saves') S.screen='saves'; else if (S.screen==='qbview') S.screen='saves'; },
+  undo(){ if (S.toast && S.toast.undo) S.toast.undo(); S.toast = null; clearTimeout(toastT); },
+  task(d){ reset(); if (innerWidth<760) window.scrollTo({top:0,behavior:'smooth'}); S.hint = {1:'photo', 2:'clean', 3:'pin'}[d.n]; if (d.n==='3'){ S.boardId='all'; S.screen='board'; }
+    toast({1:'Task 1: tap the photo button in the search bar.', 2:'Task 2: tap “Match screenshots”.', 3:'Task 3: tap a few Pins, then open Quick Board.'}[d.n], {ms:4000});
+    if (innerWidth < 980) document.getElementById('phone').scrollIntoView({behavior:'smooth'}); },
+  reset(){ reset(); toast('Prototype reset'); }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const f = A[el.dataset.act]; if (!f) return;
+  if (el.dataset.act !== 'task') S.hint = null;
+  f(el.dataset); render();
+});
+document.addEventListener('keydown', e => { if (e.key==='Escape' && S.sheet){ A['close-sheet'](); render(); }
+  if (e.key==='Enter' && e.target.classList && e.target.classList.contains('nb')){ const b = e.target.parentElement.querySelector('[data-id="__new"]'); b && b.click(); } });
+reset(); render();
+}
+</script>
+</body>
+</html>
